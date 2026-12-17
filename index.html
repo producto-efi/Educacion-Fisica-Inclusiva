@@ -39,6 +39,20 @@
   .drop { display:block; margin-top:8px; border:2px dashed var(--oro); border-radius:4px; padding:28px 20px; text-align:center; cursor:pointer; color:var(--tinta); background:#fbf9f4; }
   .drop.over { border-color:var(--vino); background:#f4ece0; }
   .muted { color:#6b6457; }
+  a { color:var(--vino); }
+  details.card summary { cursor:pointer; list-style:none; display:flex; align-items:baseline; gap:6px; }
+  details.card summary::-webkit-details-marker { display:none; }
+  details.card summary::before { content:"▸"; color:var(--oro); margin-right:4px; }
+  details.card[open] summary::before { content:"▾"; }
+  details.card[open] summary { margin-bottom:12px; }
+  .fila { display:flex; gap:10px; flex-wrap:wrap; }
+  .fila input { flex:1; min-width:220px; font-family:inherit; font-size:.95rem; padding:9px 12px; border:1px solid var(--linea); border-radius:3px; background:#fff; }
+  .fila input:focus { outline:2px solid var(--oro); border-color:var(--oro); }
+  .btn.sec2 { background:#fff; color:var(--tinta); border:1px solid var(--tinta); }
+  .btn.borrar { background:#fff !important; color:var(--vino) !important; border:1px solid var(--vino); }
+  .btn:disabled { opacity:.5; cursor:wait; }
+  .estado { margin:12px 0 0; overflow-wrap:anywhere; }
+  .estado.ok { color:#1f5132; }
   footer { text-align:center; color:#6b6457; font-size:.82rem; padding:8px 20px 32px; font-style:italic; }
   #aviso { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--tinta); color:#fff; padding:10px 18px; border-radius:3px; display:none; }
 </style>
@@ -61,13 +75,35 @@
     <p class="intro muted">Selecciona un trabajo para leerlo en línea o copia su enlace para compartirlo.</p>
     <ul class="docs" id="lista"><li class="muted">Cargando…</li></ul>
   </div>
-  <div class="card">
-    <h3>Vista previa rápida</h3>
-    <p class="intro muted">Arrastra aquí un .docx para ver cómo se verá antes de publicarlo (no se sube a ningún lado).</p>
-    <label class="drop" id="drop">Suelta tu archivo Word aquí o haz clic para elegirlo
-      <input type="file" accept=".docx" id="archivoLocal" hidden>
-    </label>
-  </div>
+
+  <details class="card" id="autor">
+    <summary><h3>Subir un trabajo</h3><span class="muted"> (solo el autor)</span></summary>
+
+    <div id="sinClave">
+      <p class="intro muted">Para subir trabajos desde aquí, pega tu clave de acceso de GitHub (se hace una sola vez). La clave se guarda solo en este navegador y nunca se publica.</p>
+      <div class="fila">
+        <input type="password" id="clave" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
+        <button class="btn" id="guardarClave">Guardar clave</button>
+      </div>
+      <p class="estado" id="estadoClave"></p>
+    </div>
+
+    <div id="conClave" hidden>
+      <label class="drop" id="drop">Suelta tu archivo Word aquí o haz clic para elegirlo
+        <input type="file" accept=".docx" id="archivoLocal" hidden>
+      </label>
+      <div id="elegido" hidden>
+        <p style="margin:14px 0 6px">Nombre con el que se publicará:</p>
+        <div class="fila">
+          <input type="text" id="nombreDestino" spellcheck="false">
+          <button class="btn sec2" id="btnVista">Vista previa</button>
+          <button class="btn" id="btnPublicar">Publicar</button>
+        </div>
+      </div>
+      <p class="estado" id="estado"></p>
+      <p class="muted" style="font-size:.85rem;margin:12px 0 0">Si subes un archivo con el mismo nombre, reemplaza al anterior y el enlace sigue igual. · <a href="#" id="olvidar">Quitar mi clave de este navegador</a></p>
+    </div>
+  </details>
 </main>
 
 <div id="visor" hidden></div>
@@ -79,30 +115,38 @@ const CARPETA = "documentos/";
 const params = new URLSearchParams(location.search);
 const doc = params.get("doc");
 const $ = id => document.getElementById(id);
+const CLAVE_LS = "clave_github_trabajos";
 
-function aviso(t) { const a = $("aviso"); a.textContent = t; a.style.display = "block"; setTimeout(() => a.style.display = "none", 2000); }
+// Detecta usuario y repositorio a partir de la dirección de GitHub Pages
+const REPO = (() => {
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+  if (!m) return null;
+  const usuario = m[1];
+  const primera = location.pathname.split("/").filter(Boolean)[0];
+  return { usuario, repo: primera && !primera.includes(".") ? decodeURIComponent(primera) : usuario + ".github.io" };
+})();
+const API = REPO ? `https://api.github.com/repos/${REPO.usuario}/${REPO.repo}/contents/documentos` : null;
+const RAW = REPO ? `https://raw.githubusercontent.com/${REPO.usuario}/${REPO.repo}/HEAD/documentos/` : null;
 
-function enlaceDe(nombre) {
-  const base = location.href.split(/[?#]/)[0];
-  return base + "?doc=" + encodeURIComponent(nombre);
-}
-
+function aviso(t) { const a = $("aviso"); a.textContent = t; a.style.display = "block"; setTimeout(() => a.style.display = "none", 2500); }
+function enlaceDe(nombre) { return location.href.split(/[?#]/)[0] + "?doc=" + encodeURIComponent(nombre); }
 function copiar(texto) {
   if (navigator.clipboard) navigator.clipboard.writeText(texto).then(() => aviso("Enlace copiado"), () => prompt("Copia este enlace:", texto));
   else prompt("Copia este enlace:", texto);
 }
+const clave = () => localStorage.getItem(CLAVE_LS);
+const cabeceras = () => ({ "Authorization": "Bearer " + clave(), "Accept": "application/vnd.github+json" });
 
-async function mostrar(blobOArrayBuffer, nombre) {
+async function mostrar(datos, nombre) {
   $("inicio").hidden = true;
   const visor = $("visor");
   visor.hidden = false;
-  visor.innerHTML = '<p class="msg">Abriendo documento…</p>';
   $("titulo").textContent = nombre.replace(/\.docx$/i, "").replace(/[-_]+/g, " ");
   $("subtitulo").textContent = "Documento académico";
   document.title = $("titulo").textContent;
   try {
     visor.innerHTML = "";
-    await docx.renderAsync(blobOArrayBuffer, visor, null, { className: "docx", inWrapper: true, ignoreWidth: false, breakPages: true });
+    await docx.renderAsync(datos, visor, null, { className: "docx", inWrapper: true, ignoreWidth: false, breakPages: true });
   } catch (e) {
     visor.innerHTML = '<p class="msg error">No se pudo mostrar el documento. Puedes descargarlo con el botón de arriba.</p>';
     console.error(e);
@@ -115,61 +159,164 @@ async function abrirPublicado(nombre) {
   const desc = document.createElement("a");
   desc.className = "btn"; desc.href = url; desc.download = nombre; desc.textContent = "Descargar Word";
   $("acciones").append(desc);
-  try {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(r.status);
-    await mostrar(await r.arrayBuffer(), nombre);
-  } catch (e) {
-    $("visor").hidden = false;
-    $("visor").innerHTML = '<p class="msg error">No se encontró el documento "' + nombre.replace(/</g,"&lt;") + '".</p>';
+  $("visor").hidden = false;
+  $("visor").innerHTML = '<p class="msg">Abriendo documento…</p>';
+  // Primero la copia publicada; si aún no está (recién subido), la copia directa del repositorio
+  const fuentes = [url]; if (RAW) fuentes.push(RAW + encodeURIComponent(nombre));
+  for (const f of fuentes) {
+    try {
+      const r = await fetch(f, { cache: "no-cache" });
+      if (!r.ok) continue;
+      const datos = await r.arrayBuffer();
+      if (f !== url) desc.href = URL.createObjectURL(new Blob([datos]));
+      return mostrar(datos, nombre);
+    } catch (e) {}
   }
+  $("visor").innerHTML = '<p class="msg error">No se encontró el documento "' + nombre.replace(/</g, "&lt;") + '".</p>';
 }
 
-// Lista automática de la carpeta "documentos" usando la API pública de GitHub
 async function listar() {
   const lista = $("lista");
-  let nombres = [];
+  if (!API) { lista.innerHTML = '<li class="muted">La lista aparece cuando la página está publicada en GitHub Pages.</li>'; return; }
+  let archivos;
   try {
-    const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
-    if (!m) throw new Error("no es GitHub Pages");
-    const usuario = m[1];
-    const primera = location.pathname.split("/").filter(Boolean)[0];
-    const repo = primera && !primera.includes(".") ? primera : usuario + ".github.io";
-    const r = await fetch(`https://api.github.com/repos/${usuario}/${repo}/contents/documentos`);
-    if (!r.ok) throw new Error(r.status);
-    nombres = (await r.json()).filter(f => f.type === "file" && /\.docx$/i.test(f.name)).map(f => f.name);
+    const r = await fetch(API + "?t=" + Date.now(), clave() ? { headers: cabeceras() } : {});
+    if (r.status === 404) archivos = [];
+    else if (!r.ok) throw new Error(r.status);
+    else archivos = (await r.json()).filter(f => f.type === "file" && /\.docx$/i.test(f.name));
   } catch (e) {
-    lista.innerHTML = '<li class="muted">No se pudo leer la lista automática. Si abres esta página desde tu computadora, usa la vista previa de abajo.</li>';
-    return;
+    lista.innerHTML = '<li class="muted">No se pudo cargar la lista. Recarga la página en un momento.</li>'; return;
   }
-  if (!nombres.length) { lista.innerHTML = '<li class="muted">Aún no hay documentos. Sube tu .docx a la carpeta "documentos".</li>'; return; }
+  if (!archivos.length) { lista.innerHTML = '<li class="muted">Aún no hay documentos publicados.</li>'; return; }
   lista.innerHTML = "";
-  for (const n of nombres) {
+  for (const f of archivos) {
     const li = document.createElement("li");
     const a = document.createElement("a");
-    a.className = "nombre"; a.href = enlaceDe(n); a.textContent = n;
+    a.className = "nombre"; a.href = enlaceDe(f.name); a.textContent = f.name;
     const b = document.createElement("button");
     b.className = "btn"; b.textContent = "Copiar enlace para el profesor";
-    b.onclick = () => copiar(enlaceDe(n));
-    li.append(a, b); lista.append(li);
+    b.onclick = () => copiar(enlaceDe(f.name));
+    li.append(a, b);
+    if (clave()) {
+      const x = document.createElement("button");
+      x.className = "btn borrar"; x.textContent = "Eliminar";
+      x.onclick = () => eliminar(f);
+      li.append(x);
+    }
+    lista.append(li);
   }
 }
 
-function prepararVistaPrevia() {
-  const drop = $("drop"), input = $("archivoLocal");
-  const abrir = f => {
-    if (!f) return;
-    $("acciones").innerHTML = '<a class="btn sec" href="' + location.pathname + '">Volver</a>';
-    mostrar(f, f.name);
+// ---------- Zona del autor ----------
+let archivoElegido = null;
+
+function leerBase64(file) {
+  return new Promise((ok, mal) => {
+    const fr = new FileReader();
+    fr.onload = () => ok(fr.result.split(",")[1]);
+    fr.onerror = mal;
+    fr.readAsDataURL(file);
+  });
+}
+
+function limpiarNombre(n) {
+  n = n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.\-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  if (!/\.docx$/i.test(n)) n += ".docx";
+  return n;
+}
+
+async function publicar() {
+  const estado = $("estado");
+  if (!archivoElegido) return;
+  const nombre = limpiarNombre($("nombreDestino").value || archivoElegido.name);
+  $("nombreDestino").value = nombre;
+  $("btnPublicar").disabled = true;
+  estado.className = "estado"; estado.textContent = "Subiendo…";
+  try {
+    const url = API + "/" + encodeURIComponent(nombre);
+    let sha;
+    const previo = await fetch(url + "?t=" + Date.now(), { headers: cabeceras() });
+    if (previo.ok) sha = (await previo.json()).sha;
+    const r = await fetch(url, {
+      method: "PUT", headers: cabeceras(),
+      body: JSON.stringify({ message: (sha ? "Actualizar " : "Subir ") + nombre, content: await leerBase64(archivoElegido), sha })
+    });
+    if (r.status === 401 || r.status === 403) throw new Error("La clave no es válida o no tiene permiso de escritura en este repositorio.");
+    if (!r.ok) throw new Error("GitHub respondió con error " + r.status + ".");
+    estado.className = "estado ok";
+    estado.innerHTML = "¡Publicado! Enlace para el profesor: ";
+    const a = document.createElement("a"); a.href = enlaceDe(nombre); a.textContent = enlaceDe(nombre); a.target = "_blank";
+    const c = document.createElement("button"); c.className = "btn"; c.textContent = "Copiar enlace"; c.style.marginLeft = "8px";
+    c.onclick = () => copiar(enlaceDe(nombre));
+    estado.append(a, c);
+    archivoElegido = null; $("elegido").hidden = true; $("archivoLocal").value = "";
+    listar();
+  } catch (e) {
+    estado.className = "estado error"; estado.textContent = "No se pudo subir: " + e.message;
+  } finally { $("btnPublicar").disabled = false; }
+}
+
+async function eliminar(f) {
+  if (!confirm('¿Eliminar "' + f.name + '"? El enlace dejará de funcionar.')) return;
+  try {
+    const r = await fetch(API + "/" + encodeURIComponent(f.name), {
+      method: "DELETE", headers: cabeceras(),
+      body: JSON.stringify({ message: "Eliminar " + f.name, sha: f.sha })
+    });
+    if (!r.ok) throw new Error(r.status);
+    aviso("Documento eliminado"); listar();
+  } catch (e) { aviso("No se pudo eliminar (" + e.message + ")"); }
+}
+
+function prepararAutor() {
+  const actualizar = () => { $("sinClave").hidden = !!clave(); $("conClave").hidden = !clave(); };
+  actualizar();
+  if (clave()) $("autor").open = false;
+
+  $("guardarClave").onclick = async () => {
+    const v = $("clave").value.trim();
+    const est = $("estadoClave");
+    if (!v) return;
+    est.className = "estado"; est.textContent = "Comprobando…";
+    try {
+      const r = await fetch(API.replace(/\/contents\/documentos$/, ""), { headers: { "Authorization": "Bearer " + v } });
+      const info = r.ok ? await r.json() : null;
+      if (!info || !info.permissions || !info.permissions.push) throw 0;
+      localStorage.setItem(CLAVE_LS, v); $("clave").value = ""; est.textContent = "";
+      actualizar(); listar(); aviso("Clave guardada");
+    } catch (e) {
+      est.className = "estado error";
+      est.textContent = "Esa clave no sirve para este repositorio. Revisa que tenga permiso «Contents: Read and write».";
+    }
   };
-  input.onchange = () => abrir(input.files[0]);
+  $("olvidar").onclick = e => { e.preventDefault(); localStorage.removeItem(CLAVE_LS); actualizar(); listar(); };
+
+  const drop = $("drop"), input = $("archivoLocal");
+  const elegir = f => {
+    if (!f) return;
+    if (!/\.docx$/i.test(f.name)) { $("estado").className = "estado error"; $("estado").textContent = "Solo se aceptan archivos .docx"; return; }
+    archivoElegido = f;
+    $("nombreDestino").value = limpiarNombre(f.name);
+    $("elegido").hidden = false; $("estado").textContent = "";
+  };
+  input.onchange = () => elegir(input.files[0]);
   drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
   drop.ondragleave = () => drop.classList.remove("over");
-  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); abrir(e.dataTransfer.files[0]); };
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); elegir(e.dataTransfer.files[0]); };
+  $("btnPublicar").onclick = publicar;
+  $("btnVista").onclick = () => {
+    if (!archivoElegido) return;
+    $("acciones").innerHTML = '<a class="btn sec" href="#" id="volver">Volver</a>';
+    $("volver").onclick = e => { e.preventDefault(); $("visor").hidden = true; $("inicio").hidden = false; $("acciones").innerHTML = ""; $("titulo").textContent = "Portafolio académico"; $("subtitulo").textContent = "Trabajos y entregas"; document.title = "Portafolio académico"; };
+    mostrar(archivoElegido, archivoElegido.name);
+  };
 }
 
 if (doc) abrirPublicado(doc);
-else { $("inicio").hidden = false; listar(); prepararVistaPrevia(); }
+else {
+  $("inicio").hidden = false; listar();
+  if (API) prepararAutor(); else $("autor").hidden = true;
+}
 </script>
 </body>
 </html>

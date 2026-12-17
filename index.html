@@ -3,49 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mis trabajos</title>
+<title>Portafolio académico</title>
 <script src="lib/jszip.min.js"></script>
 <script src="lib/docx-preview.min.js"></script>
 <style>
-  :root { --azul:#2b579a; --gris:#f3f4f6; --texto:#1f2937; }
+  :root { --tinta:#1b2a41; --vino:#7a1f2b; --oro:#b08d57; --papel:#f7f4ee; --linea:#d9d2c3; --texto:#2a2a2a; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--texto); background:var(--gris); }
-  header { background:var(--azul); color:#fff; padding:14px 20px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-  header h1 { font-size:1.15rem; margin:0; flex:1; min-width:200px; overflow-wrap:anywhere; }
-  .btn { background:#fff; color:var(--azul); border:0; border-radius:6px; padding:8px 14px; font-weight:600; cursor:pointer; text-decoration:none; font-size:.9rem; }
-  .btn.sec { background:transparent; color:#fff; border:1px solid #fff; }
-  main { max-width:900px; margin:24px auto; padding:0 16px; }
-  .card { background:#fff; border-radius:10px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:16px; }
+  body { margin:0; font-family:Georgia,"Times New Roman",serif; color:var(--texto); background:var(--papel); line-height:1.55; }
+  header { background:var(--tinta); color:#fff; border-bottom:4px solid var(--oro); }
+  .barra { max-width:960px; margin:0 auto; padding:18px 20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .escudo { width:48px; height:48px; border:2px solid var(--oro); border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--oro); font-size:1.4rem; flex:none; }
+  .marca { flex:1; min-width:200px; }
+  header h1 { font-size:1.45rem; margin:0; font-weight:normal; letter-spacing:.5px; overflow-wrap:anywhere; }
+  header .sub { margin:2px 0 0; font-size:.85rem; color:#cbd5e1; font-style:italic; }
+  .btn { font-family:inherit; background:var(--oro); color:var(--tinta); border:0; border-radius:3px; padding:9px 16px; font-weight:bold; cursor:pointer; text-decoration:none; font-size:.9rem; letter-spacing:.3px; display:inline-block; }
+  .btn:hover { filter:brightness(1.08); }
+  .btn.sec { background:transparent; color:#fff; border:1px solid var(--oro); }
+  main { max-width:960px; margin:32px auto; padding:0 20px; }
+  .card { background:#fff; border:1px solid var(--linea); border-top:3px solid var(--vino); padding:24px 28px; margin-bottom:24px; }
+  .card h2, .card h3 { margin:0 0 6px; color:var(--tinta); font-weight:normal; font-size:1.35rem; }
+  .card h3 { font-size:1.15rem; }
+  .card .intro { margin:0 0 16px; }
   ul.docs { list-style:none; padding:0; margin:0; }
-  ul.docs li { display:flex; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid #e5e7eb; flex-wrap:wrap; }
+  ul.docs li { display:flex; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid var(--linea); flex-wrap:wrap; }
   ul.docs li:last-child { border-bottom:0; }
-  ul.docs a.nombre { flex:1; color:var(--azul); font-weight:600; text-decoration:none; overflow-wrap:anywhere; }
-  ul.docs .btn { background:var(--azul); color:#fff; }
-  #visor { padding:16px 0; }
-  #visor .docx-wrapper { background:var(--gris) !important; padding:0 !important; }
-  #visor .docx-wrapper > section.docx { box-shadow:0 2px 8px rgba(0,0,0,.15); margin:0 auto 20px !important; max-width:100%; }
+  ul.docs a.nombre { flex:1; color:var(--vino); font-size:1.05rem; text-decoration:none; overflow-wrap:anywhere; }
+  ul.docs a.nombre::before { content:"§ "; color:var(--oro); }
+  ul.docs a.nombre:hover { text-decoration:underline; }
+  ul.docs .btn { background:var(--tinta); color:#fff; font-size:.82rem; }
+  #visor { padding:24px 0; }
+  #visor .docx-wrapper { background:var(--papel) !important; padding:0 !important; }
+  #visor .docx-wrapper > section.docx { box-shadow:0 2px 10px rgba(27,42,65,.18); margin:0 auto 24px !important; max-width:100%; }
   .msg { text-align:center; padding:40px 16px; }
-  .error { color:#b91c1c; }
-  .drop { border:2px dashed #9ca3af; border-radius:10px; padding:24px; text-align:center; cursor:pointer; }
-  .drop.over { border-color:var(--azul); background:#eef2ff; }
-  small, .muted { color:#6b7280; }
-  #aviso { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#111827; color:#fff; padding:10px 16px; border-radius:6px; display:none; }
+  .error { color:var(--vino); }
+  .drop { display:block; margin-top:8px; border:2px dashed var(--oro); border-radius:4px; padding:28px 20px; text-align:center; cursor:pointer; color:var(--tinta); background:#fbf9f4; }
+  .drop.over { border-color:var(--vino); background:#f4ece0; }
+  .muted { color:#6b6457; }
+  footer { text-align:center; color:#6b6457; font-size:.82rem; padding:8px 20px 32px; font-style:italic; }
+  #aviso { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--tinta); color:#fff; padding:10px 18px; border-radius:3px; display:none; }
 </style>
 </head>
 <body>
 <header>
-  <h1 id="titulo">Mis trabajos</h1>
-  <span id="acciones"></span>
+  <div class="barra">
+    <div class="escudo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6z"/><path d="M12 6v13"/></svg></div>
+    <div class="marca">
+      <h1 id="titulo">Portafolio académico</h1>
+      <p class="sub" id="subtitulo">Trabajos y entregas</p>
+    </div>
+    <span id="acciones"></span>
+  </div>
 </header>
 
 <main id="inicio" hidden>
   <div class="card">
-    <h2 style="margin-top:0">Documentos publicados</h2>
+    <h2>Documentos publicados</h2>
+    <p class="intro muted">Selecciona un trabajo para leerlo en línea o copia su enlace para compartirlo.</p>
     <ul class="docs" id="lista"><li class="muted">Cargando…</li></ul>
   </div>
   <div class="card">
-    <h3 style="margin-top:0">Vista previa rápida</h3>
-    <p class="muted">Arrastra aquí un .docx para ver cómo se verá antes de publicarlo (no se sube a ningún lado).</p>
+    <h3>Vista previa rápida</h3>
+    <p class="intro muted">Arrastra aquí un .docx para ver cómo se verá antes de publicarlo (no se sube a ningún lado).</p>
     <label class="drop" id="drop">Suelta tu archivo Word aquí o haz clic para elegirlo
       <input type="file" accept=".docx" id="archivoLocal" hidden>
     </label>
@@ -53,6 +71,7 @@
 </main>
 
 <div id="visor" hidden></div>
+<footer>Documentos en formato Word · visualización en línea</footer>
 <div id="aviso">Enlace copiado</div>
 
 <script>
@@ -78,7 +97,8 @@ async function mostrar(blobOArrayBuffer, nombre) {
   const visor = $("visor");
   visor.hidden = false;
   visor.innerHTML = '<p class="msg">Abriendo documento…</p>';
-  $("titulo").textContent = nombre.replace(/\.docx$/i, "");
+  $("titulo").textContent = nombre.replace(/\.docx$/i, "").replace(/[-_]+/g, " ");
+  $("subtitulo").textContent = "Documento académico";
   document.title = $("titulo").textContent;
   try {
     visor.innerHTML = "";

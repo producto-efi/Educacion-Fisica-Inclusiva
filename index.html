@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Portafolio académico</title>
+<title>Educación Física Inclusiva</title>
 <script src="lib/jszip.min.js"></script>
 <script src="lib/docx-preview.min.js"></script>
 <style>
@@ -62,7 +62,7 @@
   <div class="barra">
     <div class="escudo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6z"/><path d="M12 6v13"/></svg></div>
     <div class="marca">
-      <h1 id="titulo">Portafolio académico</h1>
+      <h1 id="titulo">Educación Física Inclusiva</h1>
       <p class="sub" id="subtitulo">Trabajos y entregas</p>
     </div>
     <span id="acciones"></span>
@@ -142,7 +142,7 @@ async function mostrar(datos, nombre) {
   const visor = $("visor");
   visor.hidden = false;
   $("titulo").textContent = nombre.replace(/\.docx$/i, "").replace(/[-_]+/g, " ");
-  $("subtitulo").textContent = "Documento académico";
+  $("subtitulo").textContent = "Educación Física Inclusiva";
   document.title = $("titulo").textContent;
   try {
     visor.innerHTML = "";
@@ -307,7 +307,7 @@ function prepararAutor() {
   $("btnVista").onclick = () => {
     if (!archivoElegido) return;
     $("acciones").innerHTML = '<a class="btn sec" href="#" id="volver">Volver</a>';
-    $("volver").onclick = e => { e.preventDefault(); $("visor").hidden = true; $("inicio").hidden = false; $("acciones").innerHTML = ""; $("titulo").textContent = "Portafolio académico"; $("subtitulo").textContent = "Trabajos y entregas"; document.title = "Portafolio académico"; };
+    $("volver").onclick = e => { e.preventDefault(); $("visor").hidden = true; $("inicio").hidden = false; $("acciones").innerHTML = ""; $("titulo").textContent = "Educación Física Inclusiva"; $("subtitulo").textContent = "Trabajos y entregas"; document.title = "Educación Física Inclusiva"; };
     mostrar(archivoElegido, archivoElegido.name);
   };
 }
